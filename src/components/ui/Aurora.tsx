@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
 import { Renderer, Program, Mesh, Color, Triangle } from "ogl";
 
+const DEFAULT_COLOR_STOPS = ["#5227FF", "#7cff67", "#5227FF"];
+const DEFAULT_BLEND = 0.5;
+
 const VERT = `#version 300 es
 in vec2 position;
 void main() {
@@ -116,11 +119,7 @@ interface AuroraProps {
 }
 
 export default function Aurora(props: AuroraProps) {
-	const {
-		colorStops = ["#5227FF", "#7cff67", "#5227FF"],
-		amplitude = 1.0,
-		blend = 0.5,
-	} = props;
+	const { amplitude = 1.0 } = props;
 	const propsRef = useRef<AuroraProps>(props);
 	propsRef.current = props;
 
@@ -168,7 +167,9 @@ export default function Aurora(props: AuroraProps) {
 			delete geometry.attributes.uv;
 		}
 
-		const colorStopsArray = colorStops.map((hex) => {
+		const colorStopsArray = (
+			propsRef.current.colorStops ?? DEFAULT_COLOR_STOPS
+		).map((hex) => {
 			const c = new Color(hex);
 			return [c.r, c.g, c.b];
 		});
@@ -181,7 +182,9 @@ export default function Aurora(props: AuroraProps) {
 				uAmplitude: { value: amplitude },
 				uColorStops: { value: colorStopsArray },
 				uResolution: { value: [ctn.offsetWidth, ctn.offsetHeight] },
-				uBlend: { value: blend },
+				uBlend: {
+					value: propsRef.current.blend ?? DEFAULT_BLEND,
+				},
 			},
 		});
 
@@ -189,15 +192,19 @@ export default function Aurora(props: AuroraProps) {
 		ctn.appendChild(gl.canvas);
 
 		let animateId = 0;
+		let isVisible = false;
 		const update = (t: number) => {
+			if (!isVisible) return;
 			animateId = requestAnimationFrame(update);
 			const { time = t * 0.01, speed = 1.0 } = propsRef.current;
 			if (program) {
 				program.uniforms.uTime.value = time * speed * 0.1;
 				program.uniforms.uAmplitude.value =
 					propsRef.current.amplitude ?? 1.0;
-				program.uniforms.uBlend.value = propsRef.current.blend ?? blend;
-				const stops = propsRef.current.colorStops ?? colorStops;
+				program.uniforms.uBlend.value =
+					propsRef.current.blend ?? DEFAULT_BLEND;
+				const stops =
+					propsRef.current.colorStops ?? DEFAULT_COLOR_STOPS;
 				program.uniforms.uColorStops.value = stops.map(
 					(hex: string) => {
 						const c = new Color(hex);
@@ -207,11 +214,23 @@ export default function Aurora(props: AuroraProps) {
 				renderer.render({ scene: mesh });
 			}
 		};
-		animateId = requestAnimationFrame(update);
+		const visibilityObserver = new IntersectionObserver(([entry]) => {
+			const nextIsVisible = entry.isIntersecting;
+			if (nextIsVisible === isVisible) return;
+
+			isVisible = nextIsVisible;
+			if (isVisible) {
+				animateId = requestAnimationFrame(update);
+			} else {
+				cancelAnimationFrame(animateId);
+			}
+		});
+		visibilityObserver.observe(ctn);
 
 		resize();
 
 		return () => {
+			visibilityObserver.disconnect();
 			cancelAnimationFrame(animateId);
 			window.removeEventListener("resize", resize);
 			if (ctn && gl.canvas.parentNode === ctn) {

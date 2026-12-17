@@ -1,4 +1,4 @@
-import { LaserFlow } from "../ui/LaserFlow";
+import { lazy, Suspense } from "react";
 import SkillsMarquee from "./SkillsMarquee";
 import type { SkillsMarqueeCapsuleProps } from "./SkillsMarqueeCapsule";
 import {
@@ -41,6 +41,9 @@ import {
 } from "../viewport/viewportHooks";
 
 const iconSize = 40;
+const LaserFlow = lazy(() =>
+	import("../ui/LaserFlow").then(({ LaserFlow }) => ({ default: LaserFlow })),
+);
 
 const leftCol: SkillsMarqueeCapsuleProps[] = [
 	{ text: "TypeScript", icon: <TbBrandTypescript size={iconSize} /> },
@@ -127,21 +130,23 @@ export default function SkillsSection() {
 							/>
 						</div>
 						<div className="absolute inset-0 opacity-20 lg:opacity-42">
-							<LaserFlow
-								color="#8000ff"
-								wispDensity={2}
-								flowSpeed={0.35}
-								verticalSizing={5}
-								horizontalSizing={1.2}
-								fogIntensity={0.9}
-								fogScale={0.3}
-								wispSpeed={15}
-								wispIntensity={5}
-								flowStrength={0.25}
-								decay={0.8}
-								horizontalBeamOffset={0}
-								verticalBeamOffset={-0.45}
-							/>
+							<Suspense fallback={null}>
+								<LaserFlow
+									color="#8000ff"
+									wispDensity={2}
+									flowSpeed={0.35}
+									verticalSizing={5}
+									horizontalSizing={1.2}
+									fogIntensity={0.9}
+									fogScale={0.3}
+									wispSpeed={15}
+									wispIntensity={5}
+									flowStrength={0.25}
+									decay={0.8}
+									horizontalBeamOffset={0}
+									verticalBeamOffset={-0.45}
+								/>
+							</Suspense>
 						</div>
 					</>
 				)}

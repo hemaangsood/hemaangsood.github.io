@@ -31,41 +31,26 @@ function saturate(r: number, g: number, b: number, f = 1.3) {
 	];
 }
 
-// RGB -> HSV (only hue needed mainly)
 function rgbToHsv(r: number, g: number, b: number) {
 	const max = Math.max(r, g, b);
 	const min = Math.min(r, g, b);
-	const d = max - min;
-
+	const delta = max - min;
 	let h = 0;
-	if (d !== 0) {
-		switch (max) {
-			case r:
-				h = ((g - b) / d) % 6;
-				break;
-			case g:
-				h = (b - r) / d + 2;
-				break;
-			case b:
-				h = (r - g) / d + 4;
-				break;
-		}
+
+	if (delta !== 0) {
+		if (max === r) h = ((g - b) / delta) % 6;
+		else if (max === g) h = (b - r) / delta + 2;
+		else h = (r - g) / delta + 4;
 		h /= 6;
 		if (h < 0) h += 1;
 	}
 
-	return { h, s: max === 0 ? 0 : d / max, v: max };
+	return { h, s: max === 0 ? 0 : delta / max };
 }
 
-// Threshold + Hue hybrid classification
 function isOcean(r: number, g: number, b: number) {
 	const { h, s } = rgbToHsv(r, g, b);
-
-	// blue hue range + saturation + dominance
-	const isBlueHue = h > 0.5 && h < 0.75;
-	const dominantBlue = b > r && b > g;
-
-	return isBlueHue && dominantBlue && s > 0.2;
+	return h > 0.5 && h < 0.75 && b > r && b > g && s > 0.2;
 }
 
 export default function ParticleSphere({
@@ -126,7 +111,6 @@ export default function ParticleSphere({
 
 		const geometry = new THREE.BufferGeometry();
 		const positions = new Float32Array(particleCount * 3);
-		const colors = new Float32Array(particleCount * 3);
 
 		const phi = Math.PI * (3 - Math.sqrt(5));
 		for (let i = 0; i < particleCount; i++) {
@@ -157,82 +141,58 @@ export default function ParticleSphere({
 		const points = new THREE.Points(geometry, material);
 		scene.add(points);
 
-		const loader = new THREE.TextureLoader();
-		const texture = loader.load("/earth.jpg", (tex) => {
-			const img = tex.image as HTMLImageElement;
+		const colors = new Uint8Array(particleCount * 3).fill(255);
+		const colorAttribute = new THREE.BufferAttribute(colors, 3, true);
+		geometry.setAttribute(
+			"color",
+			colorAttribute,
+		);
+		let isDisposed = false;
 
-			const canvas = document.createElement("canvas");
-			const ctx = canvas.getContext("2d");
-			if (!ctx) return;
-
-			canvas.width = img.width;
-			canvas.height = img.height;
-			ctx.drawImage(img, 0, 0);
-
-			const imageData = ctx.getImageData(
-				0,
-				0,
-				canvas.width,
-				canvas.height,
-			);
-
-			for (let i = 0; i < particleCount; i++) {
-				const x = positions[i * 3];
-				const y = positions[i * 3 + 1];
-				const z = positions[i * 3 + 2];
-
-				const len = Math.sqrt(x * x + y * y + z * z);
-				const nx = x / len;
-				const ny = y / len;
-				const nz = z / len;
-
-				const u = 1.0 - (0.5 + Math.atan2(nz, nx) / (2 * Math.PI));
-				const v = 0.5 - Math.asin(ny) / Math.PI;
-
-				const px = Math.min(
-					canvas.width - 1,
-					Math.floor(u * canvas.width),
-				);
-				const py = Math.min(
-					canvas.height - 1,
-					Math.floor(v * canvas.height),
-				);
-				const idx = (py * canvas.width + px) * 4;
-
-				let rCol = imageData.data[idx] / 255;
-				let gCol = imageData.data[idx + 1] / 255;
-				let bCol = imageData.data[idx + 2] / 255;
-
-				// pipeline
-				rCol = applyGamma(rCol);
-				gCol = applyGamma(gCol);
-				bCol = applyGamma(bCol);
-
-				rCol = applyBC(rCol, brightness, contrast);
-				gCol = applyBC(gCol, brightness, contrast);
-				bCol = applyBC(bCol, brightness, contrast);
-
-				[rCol, gCol, bCol] = saturate(rCol, gCol, bCol);
-
-				// CLASSIFICATION
-				if (isOcean(rCol, gCol, bCol)) {
-					// ocean (darker, uniform blue)
-					colors[i * 3] = 0.05;
-					colors[i * 3 + 1] = 0.25;
-					colors[i * 3 + 2] = 0.75;
-				} else {
-					// land (boosted contrast + warmth)
-					colors[i * 3] = clamp01(rCol * 1.2 + 0.1);
-					colors[i * 3 + 1] = clamp01(gCol * 1.3 + 0.1);
-					colors[i * 3 + 2] = clamp01(bCol * 0.7);
+		fetch("/earth-particle-samples.bin")
+			.then((response) => {
+				if (!response.ok) {
+					throw new Error(`Earth particle samples returned ${response.status}`);
 				}
-			}
+				return response.arrayBuffer();
+			})
+			.then((buffer) => {
+				if (isDisposed) return;
+				if (buffer.byteLength !== particleCount * 3) {
+					throw new Error("Earth particle sample data has an invalid length");
+				}
 
-			geometry.setAttribute(
-				"color",
-				new THREE.BufferAttribute(colors, 3),
-			);
-		});
+				const samples = new Uint8Array(buffer);
+				for (let i = 0; i < particleCount; i++) {
+					let r = applyGamma(samples[i * 3] / 255);
+					let g = applyGamma(samples[i * 3 + 1] / 255);
+					let b = applyGamma(samples[i * 3 + 2] / 255);
+
+					r = applyBC(r, brightness, contrast);
+					g = applyBC(g, brightness, contrast);
+					b = applyBC(b, brightness, contrast);
+					[r, g, b] = saturate(r, g, b);
+
+					if (isOcean(r, g, b)) {
+						colors.set([13, 64, 191], i * 3);
+					} else {
+						colors.set(
+							[
+								Math.round(clamp01(r * 1.2 + 0.1) * 255),
+								Math.round(clamp01(g * 1.3 + 0.1) * 255),
+								Math.round(clamp01(b * 0.7) * 255),
+							],
+							i * 3,
+						);
+					}
+				}
+				colorAttribute.needsUpdate = true;
+			})
+			.catch((error: unknown) => {
+				if (!isDisposed) {
+					console.error("Failed to load pre-sampled Earth samples:", error);
+				}
+			});
 
 		let targetX = 0;
 		let targetY = 0;
@@ -290,14 +250,13 @@ export default function ParticleSphere({
 		window.addEventListener("resize", handleResize);
 
 		return () => {
+			isDisposed = true;
 			cancelAnimationFrame(animationId);
 			window.removeEventListener("resize", handleResize);
 			parent.removeEventListener("mousemove", handleMouseMove);
 
 			geometry.dispose();
 			material.dispose();
-			texture.dispose();
-
 			try {
 				renderer.forceContextLoss();
 				renderer.dispose();

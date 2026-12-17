@@ -199,6 +199,12 @@
 }
 
 @media (min-width: 1025px) {
+	.experience-shell {
+		max-height: calc(100vh - 7rem);
+		overflow-x: hidden;
+		overflow-y: auto;
+	}
+
 	.experience-card-wrap {
 		display: flex;
 	}
@@ -212,5 +218,13 @@
 		max-height: none;
 		overflow-y: auto;
 		padding-right: 0.25rem;
+	}
+}
+
+@media (min-width: 1280px) {
+	.experience-card-wrap:last-child:nth-child(odd) {
+		grid-column: 1 / -1;
+		width: calc(50% - 0.5rem);
+		justify-self: center;
 	}
 }

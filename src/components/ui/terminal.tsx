@@ -77,17 +77,13 @@ export const AnimatedSpan = ({
 
 	const sequence = useSequence();
 	const itemIndex = useItemIndex();
-	const [hasStarted, setHasStarted] = useState(false);
-	useEffect(() => {
-		if (!sequence || itemIndex === null) return;
-		if (!sequence.sequenceStarted) return;
-		if (hasStarted) return;
-		if (sequence.activeIndex === itemIndex) {
-			setHasStarted(true);
-		}
-	}, [sequence, hasStarted, itemIndex]);
-
-	const shouldAnimate = sequence ? hasStarted : startOnView ? isInView : true;
+	const shouldAnimate = sequence
+		? itemIndex !== null &&
+			sequence.sequenceStarted &&
+			sequence.activeIndex >= itemIndex
+		: startOnView
+			? isInView
+			: true;
 
 	return (
 		<motion.div
@@ -96,7 +92,7 @@ export const AnimatedSpan = ({
 			animate={
 				shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: -5 }
 			}
-			transition={{ duration: 0.3, delay: sequence ? 0 : delay / 1000 }}
+			transition={{ duration: 0.15, delay: sequence ? 0 : delay / 1000 }}
 			className={cn("grid text-sm font-normal tracking-tight", className)}
 			onAnimationComplete={() => {
 				if (!sequence) return;
@@ -122,7 +118,7 @@ interface TypingAnimationProps extends Omit<MotionProps, "children"> {
 export const TypingAnimation = ({
 	children,
 	className,
-	duration = 60,
+	duration = 30,
 	delay = 0,
 	as: Component = "span",
 	startOnView = true,

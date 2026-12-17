@@ -1,13 +1,13 @@
-import { useRef } from "react";
-import LightPillar from "../ui/LightPillar";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { TextAnimate } from "../ui/text-animate";
 import { TypingAnimation } from "../ui/typing-animation";
 import GradientText from "../ui/GradientText";
-// import ParticleSphere from "./ParticleSphereThreejs";
 import { motion } from "motion/react";
 import { useIsSectionInViewport } from "../viewport/viewportHooks";
-import ParticleSphere from "./ParticleSphereThreejs";
 import "./Hero.css";
+
+const ParticleSphere = lazy(() => import("./ParticleSphereThreejs"));
+const LightPillar = lazy(() => import("../ui/LightPillar"));
 
 function HeroSectionButton({ text, section,link,style,className="" }: { text: string;section?:string; link?: string; style?: React.CSSProperties,className?: string }) {
 	const handleClick = () => {
@@ -34,6 +34,46 @@ function HeroSectionButton({ text, section,link,style,className="" }: { text: st
 
 const HeroSection = () => {
 	const shouldMountHeroGraphics = useIsSectionInViewport("hero", true, 0.02);
+	const [shouldMountLightPillar, setShouldMountLightPillar] = useState(false);
+	const [shouldMountParticleSphere, setShouldMountParticleSphere] = useState(false);
+
+	useEffect(() => {
+		if (!shouldMountHeroGraphics || shouldMountLightPillar) return;
+
+		const frameId = requestAnimationFrame(() => setShouldMountLightPillar(true));
+		return () => cancelAnimationFrame(frameId);
+	}, [shouldMountHeroGraphics, shouldMountLightPillar]);
+
+	useEffect(() => {
+		if (
+			!shouldMountHeroGraphics ||
+			!shouldMountLightPillar ||
+			shouldMountParticleSphere
+		)
+			return;
+
+		let idleId: number | null = null;
+		let timeoutId: number | null = null;
+		const mountParticleSphere = () => setShouldMountParticleSphere(true);
+
+		if (typeof window.requestIdleCallback === "function") {
+			idleId = window.requestIdleCallback(mountParticleSphere, {
+				timeout: 1500,
+			});
+		} else {
+			timeoutId = window.setTimeout(mountParticleSphere, 400);
+		}
+
+		return () => {
+			if (idleId !== null) window.cancelIdleCallback(idleId);
+			if (timeoutId !== null) window.clearTimeout(timeoutId);
+		};
+	}, [
+		shouldMountHeroGraphics,
+		shouldMountLightPillar,
+		shouldMountParticleSphere,
+	]);
+
 	const meThingsList = [
 		"Software Engineer",
 		"Full Stack Developer",
@@ -53,24 +93,26 @@ const HeroSection = () => {
 		>
 			<div className="hero-bg-veil absolute top-0 left-0 w-full h-full z-0" />
 			<div className="absolute top-0 left-0 w-full h-full z-10">
-				{shouldMountHeroGraphics && (
-					<LightPillar
-						colors={[
-							"#5227FF",
-							"#dbdb07",
-							"#7cff67",
-							"#8fdcff",
-							"#5227FF",
-						]}
-						intensity={1}
-						rotationSpeed={2}
-						interactive={false}
-						glowAmount={0.009}
-						pillarWidth={3}
-						pillarHeight={1}
-						noiseIntensity={2}
-						pillarRotation={90}
-					/>
+				{shouldMountHeroGraphics && shouldMountLightPillar && (
+					<Suspense fallback={null}>
+						<LightPillar
+							colors={[
+								"#5227FF",
+								"#dbdb07",
+								"#7cff67",
+								"#8fdcff",
+								"#5227FF",
+							]}
+							intensity={1}
+							rotationSpeed={2}
+							interactive={false}
+							glowAmount={0.009}
+							pillarWidth={3}
+							pillarHeight={1}
+							noiseIntensity={2}
+							pillarRotation={90}
+						/>
+					</Suspense>
 				)}
 			</div>
 			<div className="hero-overlay absolute top-0 left-0 w-full h-full z-11" />
@@ -145,12 +187,14 @@ const HeroSection = () => {
 						className="w-full lg:w-[40%] h-[35vh] sm:h-[45vh] lg:h-full mt-6 lg:mt-0"
 						ref={sphereRef}
 					>
-						{shouldMountHeroGraphics && (
-							<ParticleSphere
-								parentRef={sphereRef}
-								brightness={particleSphereBrightness}
-								contrast={particleSphereContrast}
-							/>
+						{shouldMountHeroGraphics && shouldMountParticleSphere && (
+							<Suspense fallback={null}>
+								<ParticleSphere
+									parentRef={sphereRef}
+									brightness={particleSphereBrightness}
+									contrast={particleSphereContrast}
+								/>
+							</Suspense>
 						)}
 					</div>
 				</div>

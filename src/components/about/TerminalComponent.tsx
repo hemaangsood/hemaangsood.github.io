@@ -101,7 +101,7 @@ const ExperienceTerminal = React.memo(function ExperienceTerminal({ className }:
 			<AnimatedSpan>▶ ECE 699 Research — University of Waterloo</AnimatedSpan>
 			<AnimatedSpan>
 				{" "}
-				└─ Multi-agent LLM optimization with DSPy + GEPA
+				└─ Hanabi prompt optimization with DSPy + GEPA
 			</AnimatedSpan>
 			<AnimatedSpan>
 				{" "}

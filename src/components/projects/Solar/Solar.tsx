@@ -6,7 +6,7 @@ import { solarElements } from "./solarData";
 import { Sun } from "./Sun";
 import * as THREE from "three";
 import Stats from "stats.js";
-import { OrbitControls, useTexture } from "@react-three/drei";
+import { Html, OrbitControls, useTexture } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { CAMERA_DISTANCE_MAX, CAMERA_DISTANCE_MIN, SUN_POINT } from "./constants";
 import { AsteroidBeltLOD } from "./AsteroidBeltLOD";
@@ -214,56 +214,68 @@ export default function Solar({ isActive = true }: SolarProps): React.JSX.Elemen
 					toneMapping: THREE.ACESFilmicToneMapping,
 				}}
 			>
-				<CameraSetup />
-				<OrbitControlsComponent
-					controlsRef={controlsRef}
-					selectionLocked={Boolean(selectedProject) || isResettingCamera}
-					onCameraDistanceChange={handleCameraDistanceChange}
-				/>
-				<SelectionCameraController
-					controlsRef={controlsRef}
-					selectedProject={selectedProject}
-					selectedProjectPositionRef={selectedProjectPositionRef}
-					selectedProjectCameraOffsetRef={selectedProjectCameraOffsetRef}
-					shouldRestoreDefault={isResettingCamera}
-					onRestoreDefaultComplete={handleCameraResetComplete}
-				/>
-				<fogExp2 attach="fog" args={["#0d0825", 0.004]} />
-				<Sun shouldMountHeavyEffects={shouldMountHeavyEffects} />
-				{
-					shouldMountHeavyEffects && (
-					<>
-						<AsteroidBeltLOD
-							orbitRadius={10.0}
-							count={1000}
-							centerPosition={SUN_POINT}
-						/>
-						<AsteroidBeltLOD
-							orbitRadius={25.0}
-							count={1500}
-							height={1.0}
-							size={0.15}
-							thickness={0.3}
-							centerPosition={SUN_POINT}
-						/>
+				<React.Suspense
+					fallback={
+						<Html center>
+							<div
+								className="rounded-full border border-cyan-200/30 bg-slate-950/80 px-4 py-2 text-sm text-cyan-100"
+								role="status"
+							>
+								Loading solar system...
+							</div>
+						</Html>
+					}
+				>
+					<CameraSetup />
+					<OrbitControlsComponent
+						controlsRef={controlsRef}
+						selectionLocked={Boolean(selectedProject) || isResettingCamera}
+						onCameraDistanceChange={handleCameraDistanceChange}
+					/>
+					<SelectionCameraController
+						controlsRef={controlsRef}
+						selectedProject={selectedProject}
+						selectedProjectPositionRef={selectedProjectPositionRef}
+						selectedProjectCameraOffsetRef={selectedProjectCameraOffsetRef}
+						shouldRestoreDefault={isResettingCamera}
+						onRestoreDefaultComplete={handleCameraResetComplete}
+					/>
+					<fogExp2 attach="fog" args={["#0d0825", 0.004]} />
+					<Sun shouldMountHeavyEffects={shouldMountHeavyEffects} />
+					{shouldMountHeavyEffects && (
+						<>
+							<AsteroidBeltLOD
+								orbitRadius={10.0}
+								count={1000}
+								centerPosition={SUN_POINT}
+							/>
+							<AsteroidBeltLOD
+								orbitRadius={25.0}
+								count={1500}
+								height={1.0}
+								size={0.15}
+								thickness={0.3}
+								centerPosition={SUN_POINT}
+							/>
 
-						{solarElements.map((element, idx) => (
-							<OrbitalObject key={idx} {...element.orbit}>
-								<Planet
-									{...element.planet}
-									asteroidBelts={element.asteroidBelts}
-									selectedProjectId={selectedProject?.id ?? null}
-									onProjectSelect={handleProjectSelect}
-									onProjectPositionUpdate={handleProjectPositionUpdate}
-									useAtmosphere={true}
-								/>
-							</OrbitalObject>
-						))}
-					</>)
-				}
-				<StatsPanel enabled={false} />
-				<ambientLight color="#404040" intensity={1.0} />
-				<NebulaRing />
+							{solarElements.map((element, idx) => (
+								<OrbitalObject key={idx} {...element.orbit}>
+									<Planet
+										{...element.planet}
+										asteroidBelts={element.asteroidBelts}
+										selectedProjectId={selectedProject?.id ?? null}
+										onProjectSelect={handleProjectSelect}
+										onProjectPositionUpdate={handleProjectPositionUpdate}
+										useAtmosphere={true}
+									/>
+								</OrbitalObject>
+							))}
+						</>
+					)}
+					<StatsPanel enabled={false} />
+					<ambientLight color="#404040" intensity={1.0} />
+					<NebulaRing />
+				</React.Suspense>
 			</Canvas>
 			<ProjectDetailsOverlay
 				project={selectedProject}

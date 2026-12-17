@@ -1,20 +1,22 @@
-import { useRef } from "react";
+import { lazy, Suspense, useRef } from "react";
 import { motion } from "motion/react";
 import {
 	useIsSectionInViewport,
 } from "../viewport/viewportHooks";
-import WaveGrid from "./WaveGrid";
 import ExperienceCard, { type ExperienceEntry } from "./ExperienceCard";
 import "./Experience.css";
+
+const WaveGrid = lazy(() => import("./WaveGrid"));
 
 const professionalExperience: ExperienceEntry[] = [
 	{
 		company: "University of Waterloo",
 		role: "ECE 699 Research - Multi-Agent LLM Optimization with DSPy and GEPA",
 		period: "Sept 2026 - Present",
+		reportUrl: "/ECE699-Final-Report.pdf",
 		highlights: [
-			"Research project optimizing multi-agent LLM coordination by evolving agent prompts with GEPA on DSPy, benchmarked on Hanabi, SciBench, and maze navigation.",
-			"Built a 16-GPU AMD Instinct MI50 (ROCm) cluster serving vLLM tensor-parallel models behind a Ray Serve router; delivered a 4-12x speed-up and 6x more evaluations on the same hardware without starvation.",
+			"Adapted DSPy and GEPA for cooperative Hanabi with teacher-critic feedback and a point-of-failure gate. Across 32 fresh games, 31 of 34 evaluated runs had positive 95% game-bootstrap intervals over the seed; mean gain was approximately 119%, with one run per configuration and no matched stock-GEPA control.",
+			"Deployed a two-host, 16-GPU AMD MI50 vLLM and Ray Serve stack. On eight GPUs at 64 concurrent requests, four TP2 replicas delivered 774 output tokens/s versus 460 for one TP8 replica, a 68% throughput gain.",
 		],
 	},
 	{
@@ -54,11 +56,13 @@ export default function ExperienceSection() {
 				className="absolute top-0 left-0 w-full h-full"
 			>
 				{shouldMountExperienceGraphics && (
-					<WaveGrid
-						parentRef={bgContainer}
-						colorStops={experienceWaveColors}
-						maxAmplitude={0.36}
-					/>
+					<Suspense fallback={null}>
+						<WaveGrid
+							parentRef={bgContainer}
+							colorStops={experienceWaveColors}
+							maxAmplitude={0.36}
+						/>
+					</Suspense>
 				)}
 			</div>
 			<div className="experience-overlay absolute top-0 left-0 w-full h-full" />

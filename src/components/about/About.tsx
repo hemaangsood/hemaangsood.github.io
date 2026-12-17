@@ -130,7 +130,7 @@ const AboutSection = () => {
 							initial={{ y: 16, opacity: 0 }}
 							whileInView={{ y: 0, opacity: 1 }}
 							viewport={{ once: true, amount: 0.2 }}
-							transition={{ duration: 0.45 }}
+							transition={{ duration: 0.225 }}
 						>
 							<div className="about-kicker">About</div>
 							<h2 className="about-title mt-0">
@@ -142,7 +142,7 @@ const AboutSection = () => {
 							initial={{ x: 100, opacity: 0 }}
 							whileInView={{ x: 0, opacity: 1 }}
 							viewport={{ once: true, amount: 0.2 }}
-							transition={{ duration: 0.5, delay: 0.05 }}
+							transition={{ duration: 0.25, delay: 0.025 }}
 						>
 							Worked on backend systems and APIs. Now exploring
 							machine learning, systems, and applied engineering
@@ -153,7 +153,7 @@ const AboutSection = () => {
 							initial={{ y: 100, opacity: 0 }}
 							whileInView={{ y: 0, opacity: 1 }}
 							viewport={{ once: true, amount: 0.2 }}
-							transition={{ duration: 0.55, delay: 0.2 }}
+							transition={{ duration: 0.275, delay: 0.1 }}
 							className={`about-cards-grid thin-scrollbar grid grid-cols-1 sm:grid-cols-2
 								w-full max-w-full min-w-0 gap-3 sm:gap-4 pt-2 sm:pt-4 my-auto p-1 overflow-y-auto overflow-x-hidden`}
 						>
