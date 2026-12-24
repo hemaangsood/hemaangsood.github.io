@@ -12,7 +12,7 @@ const professionalExperience: ExperienceEntry[] = [
 	{
 		company: "University of Waterloo",
 		role: "ECE 699 Research - Multi-Agent LLM Optimization with DSPy and GEPA",
-		period: "Sept 2026 - Present",
+		period: "Sept 2026 - Dec 2026",
 		reportUrl: "/ECE699-Final-Report.pdf",
 		highlights: [
 			"Adapted DSPy and GEPA for cooperative Hanabi with teacher-critic feedback and a point-of-failure gate. Across 32 fresh games, 31 of 34 evaluated runs had positive 95% game-bootstrap intervals over the seed; mean gain was approximately 119%, with one run per configuration and no matched stock-GEPA control.",
